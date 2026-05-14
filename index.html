@@ -1,0 +1,1584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Options Desk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+/* ═══════════════════════════════════════════════════
+   DESIGN SYSTEM — dark terminal aesthetic
+═══════════════════════════════════════════════════ */
+:root {
+  --bg0:       #090c10;
+  --bg1:       #0d1117;
+  --bg2:       #111820;
+  --bg3:       #161e28;
+  --bg4:       #1c2533;
+  --border:    #1e2d40;
+  --border2:   #243346;
+  --text0:     #e6edf3;
+  --text1:     #8b97a8;
+  --text2:     #4d5f70;
+  --accent:    #58a6ff;
+  --accent2:   #1f6feb;
+  --green:     #3fb950;
+  --green-bg:  #0d2a14;
+  --green-dim: #1a4a22;
+  --red:       #f85149;
+  --red-bg:    #2a0d0d;
+  --red-dim:   #4a1a1a;
+  --amber:     #d29922;
+  --amber-bg:  #2a1f05;
+  --purple:    #bc8cff;
+  --teal:      #39d0c5;
+  --font-mono: 'IBM Plex Mono', monospace;
+  --font-sans: 'IBM Plex Sans', sans-serif;
+  --radius:    6px;
+  --radius-lg: 10px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  background: var(--bg0);
+  color: var(--text0);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow: hidden;
+}
+
+/* scrollbars */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: var(--bg1); }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+/* ── Layout ─────────────────────────────────────── */
+#app {
+  display: grid;
+  grid-template-rows: 52px 1fr;
+  height: 100vh;
+}
+
+/* ── Top bar ─────────────────────────────────────── */
+#topbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 20px;
+  background: var(--bg1);
+  border-bottom: 1px solid var(--border);
+  z-index: 100;
+}
+
+#topbar .logo {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--accent);
+  letter-spacing: 0.05em;
+  margin-right: 8px;
+  white-space: nowrap;
+}
+
+.top-divider {
+  width: 1px; height: 24px;
+  background: var(--border);
+  flex-shrink: 0;
+}
+
+.top-select {
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  color: var(--text0);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 5px 10px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  outline: none;
+  transition: border-color .15s;
+}
+.top-select:focus { border-color: var(--accent2); }
+
+#spot-display {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text0);
+  min-width: 90px;
+}
+#spot-display .label {
+  font-size: 10px;
+  color: var(--text2);
+  font-weight: 400;
+  display: block;
+  line-height: 1;
+  margin-bottom: 1px;
+}
+
+.top-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.top-stat .label {
+  font-size: 10px;
+  color: var(--text2);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+.top-stat .value {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+#clock {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text2);
+  margin-left: auto;
+}
+
+#status-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--text2);
+  flex-shrink: 0;
+  transition: background .3s;
+}
+#status-dot.live { background: var(--green); box-shadow: 0 0 6px var(--green); }
+#status-dot.error { background: var(--red); }
+
+#login-btn, #load-btn {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  padding: 6px 14px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border2);
+  cursor: pointer;
+  transition: all .15s;
+  white-space: nowrap;
+}
+#login-btn {
+  background: var(--accent2);
+  border-color: var(--accent2);
+  color: #fff;
+}
+#login-btn:hover { background: var(--accent); border-color: var(--accent); }
+#load-btn {
+  background: var(--bg3);
+  color: var(--text1);
+}
+#load-btn:hover { border-color: var(--accent2); color: var(--text0); }
+
+/* ── Main body ─────────────────────────────────────── */
+#main {
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  overflow: hidden;
+}
+
+/* ── Chain panel ─────────────────────────────────────── */
+#chain-panel {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-right: 1px solid var(--border);
+}
+
+#chain-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 16px;
+  background: var(--bg1);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+#chain-header h2 {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text2);
+  text-transform: uppercase;
+  letter-spacing: .1em;
+}
+#chain-header .info-pill {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 20px;
+  border: 1px solid var(--border2);
+  color: var(--text2);
+}
+#chain-header .info-pill.atm { border-color: var(--amber); color: var(--amber); }
+
+#chain-scroll {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: auto;
+}
+
+/* ── Option chain table ─────────────────────────────── */
+#chain-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+
+#chain-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border2);
+  padding: 8px 10px;
+  color: var(--text2);
+  font-weight: 500;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: .07em;
+  white-space: nowrap;
+}
+thead th.ce-side { text-align: right; }
+thead th.pe-side { text-align: left; }
+thead th.strike-col { text-align: center; background: var(--bg3); }
+
+#chain-table tbody tr {
+  border-bottom: 1px solid #0d1520;
+  transition: background .1s;
+  cursor: pointer;
+}
+#chain-table tbody tr:hover { background: var(--bg3); }
+#chain-table tbody tr.atm-row {
+  background: #141e2e;
+  border-top: 1px solid var(--amber);
+  border-bottom: 1px solid var(--amber);
+}
+#chain-table tbody tr.atm-row:hover { background: #182234; }
+
+td {
+  padding: 6px 10px;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+/* CE side — right-aligned */
+td.ce-ltp  { text-align: right; font-weight: 500; color: var(--text0); min-width: 70px; }
+td.ce-iv   { text-align: right; color: var(--text2); }
+td.ce-delta{ text-align: right; color: var(--text2); }
+td.ce-oi   { text-align: right; color: var(--text2); }
+td.ce-btn  { text-align: right; }
+
+/* Strike column */
+td.strike  {
+  text-align: center;
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--text0);
+  background: var(--bg2);
+  min-width: 80px;
+  letter-spacing: .02em;
+}
+td.strike.atm { color: var(--amber); }
+td.strike .atm-tag {
+  display: block;
+  font-size: 8px;
+  color: var(--amber);
+  letter-spacing: .08em;
+}
+
+/* PE side — left-aligned */
+td.pe-btn  { text-align: left; }
+td.pe-ltp  { text-align: left;  font-weight: 500; color: var(--text0); }
+td.pe-iv   { text-align: left;  color: var(--text2); }
+td.pe-delta{ text-align: left;  color: var(--text2); }
+td.pe-oi   { text-align: left;  color: var(--text2); }
+
+/* ITM shading */
+tr.itm-ce { background: #0d1a24; }
+tr.itm-pe { background: #1a1218; }
+
+/* LTP flash animations */
+@keyframes flash-green {
+  0%   { background: var(--green-dim); color: var(--green); }
+  100% { background: transparent; color: inherit; }
+}
+@keyframes flash-red {
+  0%   { background: var(--red-dim); color: var(--red); }
+  100% { background: transparent; color: inherit; }
+}
+.flash-up   { animation: flash-green .5s ease-out; }
+.flash-down { animation: flash-red   .5s ease-out; }
+
+/* Buy/Sell action buttons */
+.act-btn {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  padding: 3px 10px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all .12s;
+  letter-spacing: .03em;
+}
+.act-btn.buy {
+  background: var(--green-bg);
+  border-color: #1e4a28;
+  color: var(--green);
+}
+.act-btn.buy:hover { background: var(--green-dim); border-color: var(--green); }
+.act-btn.sell {
+  background: var(--red-bg);
+  border-color: #4a1e1e;
+  color: var(--red);
+}
+.act-btn.sell:hover { background: var(--red-dim); border-color: var(--red); }
+
+/* ── Right panel ─────────────────────────────────────── */
+#right-panel {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg1);
+}
+
+.panel-section {
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.panel-section.grow {
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.section-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px 8px;
+  border-bottom: 1px solid var(--border);
+}
+.section-hdr h3 {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  color: var(--text2);
+}
+.section-hdr .badge {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  padding: 1px 7px;
+  border-radius: 20px;
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  color: var(--text2);
+}
+
+/* P&L summary */
+#pnl-section {
+  padding: 14px;
+}
+.pnl-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.pnl-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+}
+.pnl-card .label {
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: var(--text2);
+  margin-bottom: 4px;
+}
+.pnl-card .value {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 600;
+}
+.pnl-card .value.pos { color: var(--green); }
+.pnl-card .value.neg { color: var(--red); }
+.pnl-card .value.neu { color: var(--text1); }
+
+/* Positions list */
+#pos-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px;
+}
+
+.pos-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  margin-bottom: 6px;
+  transition: border-color .15s;
+}
+.pos-card:hover { border-color: var(--border2); }
+.pos-card .pos-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.pos-card .sym {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text0);
+  word-break: break-all;
+  line-height: 1.3;
+}
+.pos-card .pos-pnl {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.pos-card .pos-pnl.pos { color: var(--green); }
+.pos-card .pos-pnl.neg { color: var(--red); }
+.pos-card .pos-meta {
+  display: flex;
+  gap: 10px;
+  font-size: 10px;
+  color: var(--text2);
+  font-family: var(--font-mono);
+}
+.pos-card .pos-meta span { display: flex; flex-direction: column; gap: 1px; }
+.pos-card .pos-meta .mlabel { font-size: 9px; color: var(--text2); }
+.pos-card .pos-meta .mval   { color: var(--text1); font-size: 10.5px; }
+.pos-card .close-btn {
+  margin-top: 8px;
+  width: 100%;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  padding: 5px;
+  border-radius: 4px;
+  background: var(--red-bg);
+  border: 1px solid #4a1e1e;
+  color: var(--red);
+  cursor: pointer;
+  transition: all .12s;
+}
+.pos-card .close-btn:hover { background: var(--red-dim); border-color: var(--red); }
+
+/* Trade log */
+#log-section {
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+#log-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 8px;
+}
+.log-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 6px;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text2);
+  border-bottom: 1px solid #0a1018;
+}
+.log-row:hover { background: var(--bg2); }
+.log-row .log-action {
+  font-size: 9px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 3px;
+  min-width: 34px;
+  text-align: center;
+}
+.log-row .log-action.BUY  { background: var(--green-bg); color: var(--green); }
+.log-row .log-action.SELL { background: var(--red-bg);   color: var(--red); }
+.log-row .log-sym { flex: 1; color: var(--text1); overflow: hidden; text-overflow: ellipsis; }
+.log-row .log-pnl { font-weight: 500; white-space: nowrap; }
+.log-row .log-pnl.pos { color: var(--green); }
+.log-row .log-pnl.neg { color: var(--red); }
+
+/* ── Modal overlay ─────────────────────────────────── */
+#modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,.7);
+  backdrop-filter: blur(4px);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s;
+}
+#modal-overlay.open {
+  opacity: 1;
+  pointer-events: all;
+}
+
+.modal {
+  background: var(--bg2);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  width: 380px;
+  max-width: 95vw;
+  box-shadow: 0 20px 60px rgba(0,0,0,.6);
+}
+.modal h2 {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 16px;
+  color: var(--text0);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.modal h2 .side-tag {
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+.modal h2 .side-tag.BUY  { background: var(--green-bg); color: var(--green); }
+.modal h2 .side-tag.SELL { background: var(--red-bg);   color: var(--red); }
+
+.modal-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.modal-field { display: flex; flex-direction: column; gap: 4px; }
+.modal-field label {
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: var(--text2);
+  font-family: var(--font-mono);
+}
+.modal-field .field-val {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text0);
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 7px 10px;
+}
+.modal-field input {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--text0);
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius);
+  padding: 7px 10px;
+  outline: none;
+  transition: border-color .15s;
+  width: 100%;
+}
+.modal-field input:focus { border-color: var(--accent2); }
+
+.modal-estimate {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  margin-bottom: 16px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text1);
+}
+.modal-estimate .est-row {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+.modal-estimate .est-row:last-child { margin: 0; }
+
+.modal-actions {
+  display: flex;
+  gap: 10px;
+}
+.modal-actions button {
+  flex: 1;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 10px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: all .15s;
+  border: 1px solid transparent;
+}
+#modal-cancel {
+  background: var(--bg4);
+  border-color: var(--border2);
+  color: var(--text1);
+}
+#modal-cancel:hover { border-color: var(--text2); color: var(--text0); }
+#modal-confirm.BUY {
+  background: var(--green-dim);
+  border-color: var(--green);
+  color: var(--green);
+}
+#modal-confirm.BUY:hover { background: var(--green); color: #000; }
+#modal-confirm.SELL {
+  background: var(--red-dim);
+  border-color: var(--red);
+  color: var(--red);
+}
+#modal-confirm.SELL:hover { background: var(--red); color: #fff; }
+
+/* ── Toasts ─────────────────────────────────────────── */
+#toast-container {
+  position: fixed;
+  top: 62px; right: 16px;
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.toast {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  border-left: 3px solid var(--accent);
+  background: var(--bg3);
+  color: var(--text0);
+  min-width: 220px;
+  animation: toast-in .2s ease-out;
+  box-shadow: 0 4px 20px rgba(0,0,0,.4);
+}
+.toast.success { border-color: var(--green); }
+.toast.error   { border-color: var(--red); }
+.toast.warn    { border-color: var(--amber); }
+@keyframes toast-in {
+  from { transform: translateX(20px); opacity: 0; }
+  to   { transform: translateX(0);    opacity: 1; }
+}
+
+/* ── Loading / empty states ─────────────────────────── */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  color: var(--text2);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  gap: 8px;
+  text-align: center;
+}
+.empty-state .icon { font-size: 24px; opacity: .4; }
+
+.spinner {
+  width: 20px; height: 20px;
+  border: 2px solid var(--border2);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin .8s linear infinite;
+  margin: 0 auto;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Tabs ─────────────────────────────────────────── */
+.tabs {
+  display: flex;
+  gap: 0;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.tab-btn {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  padding: 8px 14px;
+  background: none;
+  border: none;
+  color: var(--text2);
+  cursor: pointer;
+  text-transform: uppercase;
+  letter-spacing: .07em;
+  border-bottom: 2px solid transparent;
+  transition: all .15s;
+  margin-bottom: -1px;
+}
+.tab-btn:hover { color: var(--text1); }
+.tab-btn.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+/* ── Greek pills ─────────────────────────────────────── */
+.greek-bar {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  padding: 2px 0;
+}
+.greek-pill {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: var(--bg3);
+  color: var(--text2);
+  border: 1px solid var(--border);
+}
+.greek-pill .gk { color: var(--purple); }
+.greek-pill .gv { color: var(--text1); }
+
+/* ── Greeks tooltip row in table ─────────────────────── */
+tr.greek-row td {
+  padding: 2px 10px 6px;
+  background: var(--bg2);
+}
+
+/* ── Tab content ─────────────────────────────────────── */
+.tab-content { display: none; flex: 1; flex-direction: column; overflow: hidden; }
+.tab-content.active { display: flex; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ══════════════ TOP BAR ══════════════ -->
+  <header id="topbar">
+    <div class="logo">⬡ OPTIONS DESK</div>
+    <div class="top-divider"></div>
+
+    <select id="sym-select" class="top-select" onchange="onSymbolChange()">
+      <option value="BANKNIFTY">BANKNIFTY</option>
+      <option value="NIFTY">NIFTY</option>
+      <option value="SENSEX">SENSEX</option>
+    </select>
+
+    <select id="exp-select" class="top-select" onchange="onExpiryChange()">
+      <option value="">— expiry —</option>
+    </select>
+
+    <div class="top-divider"></div>
+
+    <div class="top-stat">
+      <span class="label">SPOT</span>
+      <span id="spot-val" class="value" style="font-family:var(--font-mono);font-size:15px;font-weight:600;">—</span>
+    </div>
+
+    <div class="top-divider"></div>
+
+    <div class="top-stat">
+      <span class="label">TODAY P&amp;L</span>
+      <span id="topbar-pnl" class="value neu" style="font-family:var(--font-mono);font-size:14px;">₹0</span>
+    </div>
+
+    <div class="top-divider"></div>
+
+    <div class="top-stat">
+      <span class="label">ATM</span>
+      <span id="topbar-atm" class="value" style="font-family:var(--font-mono);font-size:14px;color:var(--amber);">—</span>
+    </div>
+
+    <div class="top-divider"></div>
+
+    <button id="login-btn" onclick="doLogin()">LOGIN</button>
+    <button id="load-btn" onclick="loadChain()" style="display:none">LOAD CHAIN</button>
+
+    <div id="status-dot" title="Disconnected"></div>
+    <span id="status-text" style="font-family:var(--font-mono);font-size:10px;color:var(--text2);">Offline</span>
+
+    <div id="clock" style="margin-left:auto"></div>
+  </header>
+
+  <!-- ══════════════ MAIN ══════════════ -->
+  <div id="main">
+
+    <!-- Option chain -->
+    <div id="chain-panel">
+      <div id="chain-header">
+        <h2>Option Chain</h2>
+        <span class="info-pill" id="chain-expiry-pill">—</span>
+        <span class="info-pill atm" id="chain-atm-pill">ATM —</span>
+        <span class="info-pill" id="chain-t-pill">—d</span>
+        <div style="margin-left:auto;font-family:var(--font-mono);font-size:10px;color:var(--text2)" id="chain-updated">—</div>
+      </div>
+
+      <div id="chain-scroll">
+        <div class="empty-state" id="chain-empty">
+          <span class="icon">📊</span>
+          Login and click LOAD CHAIN to begin
+        </div>
+        <table id="chain-table" style="display:none">
+          <thead>
+            <tr>
+              <!-- CE side -->
+              <th class="ce-side">IV%</th>
+              <th class="ce-side">Δ Delta</th>
+              <th class="ce-side">Θ Theta</th>
+              <th class="ce-side">LTP</th>
+              <th class="ce-side">B/S</th>
+              <!-- Strike -->
+              <th class="strike-col">STRIKE</th>
+              <!-- PE side -->
+              <th class="pe-side">B/S</th>
+              <th class="pe-side">LTP</th>
+              <th class="pe-side">Θ Theta</th>
+              <th class="pe-side">Δ Delta</th>
+              <th class="pe-side">IV%</th>
+            </tr>
+          </thead>
+          <tbody id="chain-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Right panel -->
+    <div id="right-panel">
+
+      <!-- P&L Summary -->
+      <div class="panel-section">
+        <div class="section-hdr">
+          <h3>P&amp;L Summary</h3>
+          <span id="pnl-mode" class="badge">PAPER</span>
+        </div>
+        <div id="pnl-section">
+          <div class="pnl-grid">
+            <div class="pnl-card">
+              <div class="label">Unrealised</div>
+              <div class="value neu" id="pnl-unreal">₹0.00</div>
+            </div>
+            <div class="pnl-card">
+              <div class="label">Realised</div>
+              <div class="value neu" id="pnl-real">₹0.00</div>
+            </div>
+            <div class="pnl-card">
+              <div class="label">Total P&amp;L</div>
+              <div class="value neu" id="pnl-total">₹0.00</div>
+            </div>
+            <div class="pnl-card">
+              <div class="label">Open Positions</div>
+              <div class="value neu" id="pnl-open-count">0</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabs: Positions / Log -->
+      <div class="panel-section grow">
+        <div class="tabs">
+          <button class="tab-btn active" onclick="switchTab('positions',this)">Positions</button>
+          <button class="tab-btn" onclick="switchTab('log',this)">Trade Log</button>
+        </div>
+
+        <!-- Positions tab -->
+        <div class="tab-content active" id="tab-positions">
+          <div id="pos-scroll">
+            <div class="empty-state" id="pos-empty">
+              <span class="icon">🗂</span>
+              No open positions
+            </div>
+          </div>
+        </div>
+
+        <!-- Log tab -->
+        <div class="tab-content" id="tab-log">
+          <div id="log-scroll">
+            <div class="empty-state" id="log-empty">
+              <span class="icon">📋</span>
+              No trades yet
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ ORDER MODAL ══════════════ -->
+<div id="modal-overlay" onclick="closeModalOutside(event)">
+  <div class="modal">
+    <h2>
+      <span id="modal-title">Place Order</span>
+      <span id="modal-side-tag" class="side-tag BUY">BUY</span>
+    </h2>
+
+    <div class="modal-row">
+      <div class="modal-field">
+        <label>Symbol</label>
+        <div class="field-val" id="modal-symbol">—</div>
+      </div>
+      <div class="modal-field">
+        <label>LTP</label>
+        <div class="field-val" id="modal-ltp">—</div>
+      </div>
+    </div>
+
+    <div class="modal-row">
+      <div class="modal-field">
+        <label>Strike</label>
+        <div class="field-val" id="modal-strike">—</div>
+      </div>
+      <div class="modal-field">
+        <label>Expiry</label>
+        <div class="field-val" id="modal-expiry">—</div>
+      </div>
+    </div>
+
+    <div class="modal-row">
+      <div class="modal-field">
+        <label>Quantity (lots)</label>
+        <input type="number" id="modal-qty" value="1" min="1" max="100" oninput="updateEstimate()"/>
+      </div>
+      <div class="modal-field">
+        <label>Price (editable)</label>
+        <input type="number" id="modal-price" step="0.05" oninput="updateEstimate()"/>
+      </div>
+    </div>
+
+    <div class="modal-estimate">
+      <div class="est-row">
+        <span>Total Value</span>
+        <span id="est-value" style="color:var(--text0);font-weight:600">—</span>
+      </div>
+      <div class="est-row">
+        <span>Lot Size</span>
+        <span id="est-lot" style="color:var(--text1)">15</span>
+      </div>
+      <div class="est-row">
+        <span>Net Qty</span>
+        <span id="est-netqty" style="color:var(--text1)">15</span>
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button id="modal-cancel" onclick="closeModal()">Cancel</button>
+      <button id="modal-confirm" class="BUY" onclick="confirmOrder()">Buy</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ TOAST CONTAINER ══════════════ -->
+<div id="toast-container"></div>
+
+<script>
+/* ═══════════════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════════════ */
+const API     = '';   // same origin
+let ws        = null;
+let chainData = null;
+let positions = {};   // id → pos
+let tradeLog  = [];
+let totalPnl  = 0;
+let currentModal = null;
+
+// LTP cache for flash animation
+const ltpCache = {};
+
+// Lot sizes per underlying
+const LOT_SIZES = { BANKNIFTY: 15, NIFTY: 25, SENSEX: 10 };
+
+/* ═══════════════════════════════════════════════════
+   CLOCK
+═══════════════════════════════════════════════════ */
+function tickClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    now.toLocaleTimeString('en-IN', { hour12: false });
+}
+setInterval(tickClock, 1000);
+tickClock();
+
+/* ═══════════════════════════════════════════════════
+   STATUS
+═══════════════════════════════════════════════════ */
+function setStatus(state, text) {
+  const dot = document.getElementById('status-dot');
+  const txt = document.getElementById('status-text');
+  dot.className = state === 'live' ? 'live' : state === 'error' ? 'error' : '';
+  txt.textContent = text;
+}
+
+/* ═══════════════════════════════════════════════════
+   LOGIN
+═══════════════════════════════════════════════════ */
+async function doLogin() {
+  const btn = document.getElementById('login-btn');
+  btn.textContent = 'LOGGING IN…';
+  btn.disabled = true;
+  setStatus('', 'Connecting…');
+  try {
+    const r = await fetch('/api/login', { method: 'POST',
+      headers: {'Content-Type':'application/json'}, body: '{}' });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.detail || 'Login failed');
+    toast('Logged in ✓', 'success');
+    setStatus('live', 'Connected');
+    btn.textContent = '✓ LOGGED IN';
+    document.getElementById('load-btn').style.display = '';
+    connectWS();
+    loadExpiries();
+  } catch(e) {
+    toast(e.message, 'error');
+    setStatus('error', 'Auth failed');
+    btn.textContent = 'LOGIN';
+    btn.disabled = false;
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   EXPIRIES
+═══════════════════════════════════════════════════ */
+async function loadExpiries() {
+  const sym = document.getElementById('sym-select').value;
+  try {
+    const r = await fetch(`/api/expiries?symbol=${sym}`);
+    const d = await r.json();
+    const sel = document.getElementById('exp-select');
+    sel.innerHTML = '';
+    (d.expiries || []).forEach((e, i) => {
+      const opt = new Option(e, e);
+      sel.appendChild(opt);
+    });
+    if (d.expiries?.length) loadChain();
+  } catch(e) {
+    toast('Could not load expiries', 'error');
+  }
+}
+
+function onSymbolChange() {
+  const sym = document.getElementById('sym-select').value;
+  document.getElementById('exp-select').innerHTML = '<option value="">— loading —</option>';
+  loadExpiries();
+}
+
+function onExpiryChange() { loadChain(); }
+
+/* ═══════════════════════════════════════════════════
+   CHAIN LOAD
+═══════════════════════════════════════════════════ */
+async function loadChain() {
+  const sym = document.getElementById('sym-select').value;
+  const exp = document.getElementById('exp-select').value;
+  if (!exp) return;
+
+  document.getElementById('chain-empty').innerHTML =
+    '<div class="spinner"></div><div style="margin-top:10px;font-family:var(--font-mono);font-size:11px;color:var(--text2)">Loading chain…</div>';
+  document.getElementById('chain-empty').style.display = 'flex';
+  document.getElementById('chain-table').style.display = 'none';
+
+  try {
+    const r = await fetch(`/api/chain?symbol=${sym}&expiry=${encodeURIComponent(exp)}`);
+    if (!r.ok) {
+      const d = await r.json();
+      throw new Error(d.detail || 'Load failed');
+    }
+    chainData = await r.json();
+    renderChain(chainData);
+    updateTopbar(chainData);
+    toast(`Chain loaded — ${chainData.rows.length} strikes`, 'success');
+  } catch(e) {
+    toast(e.message, 'error');
+    document.getElementById('chain-empty').innerHTML =
+      `<span class="icon">⚠</span><span>${e.message}</span>`;
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   RENDER CHAIN
+═══════════════════════════════════════════════════ */
+function fmt(v) {
+  if (v === null || v === undefined) return '—';
+  return typeof v === 'number' ? v.toFixed(2) : v;
+}
+
+function renderChain(data) {
+  const tbody = document.getElementById('chain-body');
+  tbody.innerHTML = '';
+
+  data.rows.forEach(row => {
+    const tr = document.createElement('tr');
+    tr.dataset.strike = row.strike;
+    if (row.atm)    tr.classList.add('atm-row');
+    if (row.ce.itm) tr.classList.add('itm-ce');
+    if (row.pe.itm) tr.classList.add('itm-pe');
+
+    const ceLtp = row.ce.ltp !== null && row.ce.ltp !== undefined
+      ? `₹${row.ce.ltp.toFixed(2)}` : '—';
+    const peLtp = row.pe.ltp !== null && row.pe.ltp !== undefined
+      ? `₹${row.pe.ltp.toFixed(2)}` : '—';
+
+    tr.innerHTML = `
+      <td class="ce-iv">${row.ce.iv ?? '—'}%</td>
+      <td class="ce-delta">${row.ce.delta !== null ? (row.ce.delta*100).toFixed(1) : '—'}</td>
+      <td class="ce-delta" style="color:var(--red);opacity:.7">${row.ce.theta !== null ? row.ce.theta.toFixed(2) : '—'}</td>
+      <td class="ce-ltp" id="ltp-ce-${row.strike}" data-ltp="${row.ce.ltp ?? ''}">${ceLtp}</td>
+      <td class="ce-btn">
+        ${row.ce.token ? `
+          <button class="act-btn buy" onclick="openModal('BUY','CE',${row.strike},'${row.ce.token}','${row.ce.symbol}',${row.ce.ltp ?? 0},'${data.expiry}','${data.symbol}')">B</button>
+          <button class="act-btn sell" onclick="openModal('SELL','CE',${row.strike},'${row.ce.token}','${row.ce.symbol}',${row.ce.ltp ?? 0},'${data.expiry}','${data.symbol}')">S</button>
+        ` : ''}
+      </td>
+      <td class="strike${row.atm ? ' atm' : ''}">
+        ${row.strike}
+        ${row.atm ? '<span class="atm-tag">ATM</span>' : ''}
+      </td>
+      <td class="pe-btn">
+        ${row.pe.token ? `
+          <button class="act-btn buy" onclick="openModal('BUY','PE',${row.strike},'${row.pe.token}','${row.pe.symbol}',${row.pe.ltp ?? 0},'${data.expiry}','${data.symbol}')">B</button>
+          <button class="act-btn sell" onclick="openModal('SELL','PE',${row.strike},'${row.pe.token}','${row.pe.symbol}',${row.pe.ltp ?? 0},'${data.expiry}','${data.symbol}')">S</button>
+        ` : ''}
+      </td>
+      <td class="pe-ltp" id="ltp-pe-${row.strike}" data-ltp="${row.pe.ltp ?? ''}">${peLtp}</td>
+      <td class="pe-delta" style="color:var(--red);opacity:.7">${row.pe.theta !== null ? row.pe.theta.toFixed(2) : '—'}</td>
+      <td class="pe-delta">${row.pe.delta !== null ? (row.pe.delta*100).toFixed(1) : '—'}</td>
+      <td class="pe-iv">${row.pe.iv ?? '—'}%</td>
+    `;
+    tbody.appendChild(tr);
+
+    // Cache initial LTPs
+    if (row.ce.token && row.ce.ltp) ltpCache[row.ce.token] = row.ce.ltp;
+    if (row.pe.token && row.pe.ltp) ltpCache[row.pe.token] = row.pe.ltp;
+  });
+
+  document.getElementById('chain-empty').style.display = 'none';
+  document.getElementById('chain-table').style.display = '';
+  document.getElementById('chain-updated').textContent =
+    'Updated ' + new Date().toLocaleTimeString('en-IN', {hour12:false});
+
+  // Scroll ATM into view
+  setTimeout(() => {
+    const atmRow = tbody.querySelector('tr.atm-row');
+    if (atmRow) atmRow.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }, 100);
+}
+
+function updateTopbar(data) {
+  document.getElementById('spot-val').textContent = `₹${data.spot.toLocaleString('en-IN')}`;
+  document.getElementById('topbar-atm').textContent = data.atm;
+  document.getElementById('chain-expiry-pill').textContent = data.expiry;
+  document.getElementById('chain-atm-pill').textContent    = `ATM ${data.atm}`;
+  document.getElementById('chain-t-pill').textContent      = `${data.T_days}d`;
+}
+
+/* ═══════════════════════════════════════════════════
+   WEBSOCKET
+═══════════════════════════════════════════════════ */
+function connectWS() {
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  ws = new WebSocket(`${proto}://${location.host}/ws/ticks`);
+
+  ws.onopen = () => setStatus('live', 'Live');
+
+  ws.onmessage = (e) => {
+    const msg = JSON.parse(e.data);
+    if (msg.type === 'tick') {
+      msg.data.forEach(handleTick);
+    } else if (msg.type === 'ping') {
+      updatePnlDisplay(msg.total_pnl);
+      // Refresh positions from server every ping
+      refreshPositions();
+    } else if (msg.type === 'order' || msg.type === 'close') {
+      refreshPositions();
+    } else if (msg.type === 'init') {
+      updatePnlDisplay(msg.data.total_pnl);
+    }
+  };
+
+  ws.onerror = () => setStatus('error', 'WS error');
+  ws.onclose = () => {
+    setStatus('error', 'Disconnected');
+    setTimeout(connectWS, 3000);
+  };
+}
+
+function handleTick(tick) {
+  const { token, ltp } = tick;
+  if (!ltp) return;
+
+  const prev = ltpCache[token];
+  ltpCache[token] = ltp;
+
+  // Find all cells with this token — we tagged rows by strike
+  // We stored token in dataset via the chain render; use a data lookup
+  const ceKey = `[id^="ltp-ce-"]`;
+  const peKey = `[id^="ltp-pe-"]`;
+
+  // Look up by scanning chain rows for matching token
+  if (chainData) {
+    chainData.rows.forEach(row => {
+      let cellId = null;
+      if (row.ce.token === token) cellId = `ltp-ce-${row.strike}`;
+      if (row.pe.token === token) cellId = `ltp-pe-${row.strike}`;
+      if (!cellId) return;
+
+      const cell = document.getElementById(cellId);
+      if (!cell) return;
+
+      cell.textContent = `₹${ltp.toFixed(2)}`;
+
+      // Flash
+      cell.classList.remove('flash-up', 'flash-down');
+      void cell.offsetWidth; // reflow
+      if (prev !== undefined) {
+        cell.classList.add(ltp > prev ? 'flash-up' : ltp < prev ? 'flash-down' : '');
+      }
+    });
+  }
+
+  // Update open position LTPs
+  Object.values(positions).forEach(pos => {
+    if (pos.status === 'OPEN' && pos.token === token) {
+      pos.ltp = ltp;
+      pos.unrealised = parseFloat(((ltp - pos.avg_price) * pos.qty).toFixed(2));
+      renderPositionCard(pos);
+    }
+  });
+
+  updatePnlSummary();
+}
+
+/* ═══════════════════════════════════════════════════
+   POSITIONS
+═══════════════════════════════════════════════════ */
+async function refreshPositions() {
+  try {
+    const r = await fetch('/api/positions');
+    const d = await r.json();
+    positions = {};
+    [...d.open, ...d.closed].forEach(p => positions[p.id] = p);
+    tradeLog = [];
+    const lr = await fetch('/api/trades');
+    const ld = await lr.json();
+    tradeLog = ld.trades || [];
+    totalPnl = d.total_pnl;
+    renderPositions(d.open);
+    renderTradeLog();
+    updatePnlDisplay(d.total_pnl);
+  } catch(e) {}
+}
+
+function renderPositions(open) {
+  const container = document.getElementById('pos-scroll');
+  const empty     = document.getElementById('pos-empty');
+
+  // Remove old cards (keep empty msg)
+  container.querySelectorAll('.pos-card').forEach(c => c.remove());
+
+  if (!open || open.length === 0) {
+    empty.style.display = 'flex';
+    document.getElementById('pnl-open-count').textContent = '0';
+    return;
+  }
+
+  empty.style.display = 'none';
+  document.getElementById('pnl-open-count').textContent = open.length;
+
+  open.forEach(pos => {
+    const card = buildPositionCard(pos);
+    container.appendChild(card);
+  });
+}
+
+function buildPositionCard(pos) {
+  const div = document.createElement('div');
+  div.className = 'pos-card';
+  div.id = `pos-${pos.id}`;
+  div.innerHTML = posCardHTML(pos);
+  return div;
+}
+
+function renderPositionCard(pos) {
+  const existing = document.getElementById(`pos-${pos.id}`);
+  if (existing) existing.innerHTML = posCardHTML(pos);
+}
+
+function posCardHTML(pos) {
+  const unreal = pos.unrealised ?? 0;
+  const pnlCls = unreal >= 0 ? 'pos' : 'neg';
+  const pnlStr = `${unreal >= 0 ? '+' : ''}₹${unreal.toFixed(2)}`;
+  const ltp    = pos.ltp ?? pos.avg_price;
+  const chg    = ltp - pos.avg_price;
+  const chgPct = ((chg / pos.avg_price) * 100).toFixed(2);
+
+  return `
+    <div class="pos-top">
+      <div class="sym">${pos.symbol}</div>
+      <div class="pos-pnl ${pnlCls}">${pnlStr}</div>
+    </div>
+    <div class="pos-meta">
+      <span><span class="mlabel">Avg</span><span class="mval">₹${pos.avg_price.toFixed(2)}</span></span>
+      <span><span class="mlabel">LTP</span><span class="mval">₹${ltp.toFixed(2)}</span></span>
+      <span><span class="mlabel">Qty</span><span class="mval">${pos.qty}</span></span>
+      <span><span class="mlabel">Chg</span><span class="mval" style="color:${chg>=0?'var(--green)':'var(--red)'}">${chg>=0?'+':''}${chgPct}%</span></span>
+    </div>
+    <button class="close-btn" onclick="closePosition('${pos.id}',${ltp})">
+      Square Off @ ₹${ltp.toFixed(2)}
+    </button>
+  `;
+}
+
+/* ═══════════════════════════════════════════════════
+   TRADE LOG
+═══════════════════════════════════════════════════ */
+function renderTradeLog() {
+  const container = document.getElementById('log-scroll');
+  const empty     = document.getElementById('log-empty');
+  container.querySelectorAll('.log-row').forEach(r => r.remove());
+
+  if (!tradeLog || tradeLog.length === 0) {
+    empty.style.display = 'flex';
+    return;
+  }
+  empty.style.display = 'none';
+
+  // Newest first
+  [...tradeLog].reverse().forEach(t => {
+    const div = document.createElement('div');
+    div.className = 'log-row';
+    const pnl    = t.pnl ?? 0;
+    const pnlCls = pnl > 0 ? 'pos' : pnl < 0 ? 'neg' : '';
+    const pnlStr = t.action === 'SELL'
+      ? `${pnl >= 0 ? '+' : ''}₹${pnl.toFixed(2)}`
+      : '';
+    div.innerHTML = `
+      <span class="log-action ${t.action}">${t.action}</span>
+      <span class="log-sym">${t.symbol ?? '—'}</span>
+      <span style="color:var(--text2)">${t.time ?? ''}</span>
+      <span style="color:var(--text2)">₹${(t.price ?? 0).toFixed(2)}</span>
+      <span style="color:var(--text2)">×${t.qty}</span>
+      ${pnlStr ? `<span class="log-pnl ${pnlCls}">${pnlStr}</span>` : ''}
+    `;
+    container.appendChild(div);
+  });
+}
+
+/* ═══════════════════════════════════════════════════
+   P&L DISPLAY
+═══════════════════════════════════════════════════ */
+function updatePnlDisplay(total) {
+  totalPnl = total;
+  updatePnlSummary();
+}
+
+function updatePnlSummary() {
+  const openPos = Object.values(positions).filter(p => p.status === 'OPEN');
+  const unreal  = openPos.reduce((s, p) => s + (p.unrealised ?? 0), 0);
+  const real    = Object.values(positions)
+    .filter(p => p.status === 'CLOSED')
+    .reduce((s, p) => s + (p.realised ?? 0), 0);
+  const tot = unreal + real;
+
+  const setVal = (id, v) => {
+    const el  = document.getElementById(id);
+    if (!el) return;
+    el.textContent = `${v >= 0 ? '' : ''}₹${Math.abs(v).toFixed(2)}`;
+    el.className   = 'value ' + (v > 0 ? 'pos' : v < 0 ? 'neg' : 'neu');
+    if (v < 0) el.textContent = `-₹${Math.abs(v).toFixed(2)}`;
+  };
+
+  setVal('pnl-unreal', unreal);
+  setVal('pnl-real',   real);
+  setVal('pnl-total',  tot);
+  document.getElementById('pnl-open-count').textContent = openPos.length;
+
+  // Topbar
+  const tp = document.getElementById('topbar-pnl');
+  tp.textContent  = `${tot >= 0 ? '+' : '-'}₹${Math.abs(tot).toFixed(2)}`;
+  tp.className    = 'value ' + (tot > 0 ? 'pos' : tot < 0 ? 'neg' : 'neu');
+  tp.style.color  = tot > 0 ? 'var(--green)' : tot < 0 ? 'var(--red)' : 'var(--text1)';
+}
+
+/* ═══════════════════════════════════════════════════
+   ORDER MODAL
+═══════════════════════════════════════════════════ */
+function openModal(side, optType, strike, token, symbol, ltp, expiry, underlying) {
+  currentModal = { side, optType, strike, token, symbol, ltp, expiry, underlying };
+  const lot = LOT_SIZES[underlying] || 15;
+
+  document.getElementById('modal-title').textContent  = `${side} ${optType} Option`;
+  document.getElementById('modal-side-tag').textContent = side;
+  document.getElementById('modal-side-tag').className   = `side-tag ${side}`;
+  document.getElementById('modal-symbol').textContent   = symbol;
+  document.getElementById('modal-ltp').textContent      = `₹${ltp.toFixed ? ltp.toFixed(2) : ltp}`;
+  document.getElementById('modal-strike').textContent   = strike;
+  document.getElementById('modal-expiry').textContent   = expiry;
+  document.getElementById('modal-price').value          = ltp.toFixed ? ltp.toFixed(2) : ltp;
+  document.getElementById('modal-qty').value            = 1;
+  document.getElementById('est-lot').textContent        = lot;
+  document.getElementById('modal-confirm').textContent  = side === 'BUY' ? 'Confirm Buy' : 'Confirm Sell';
+  document.getElementById('modal-confirm').className    = side;
+
+  updateEstimate();
+  document.getElementById('modal-overlay').classList.add('open');
+  document.getElementById('modal-price').focus();
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+  currentModal = null;
+}
+
+function closeModalOutside(e) {
+  if (e.target === document.getElementById('modal-overlay')) closeModal();
+}
+
+function updateEstimate() {
+  if (!currentModal) return;
+  const underlying = currentModal.underlying;
+  const lot    = LOT_SIZES[underlying] || 15;
+  const qty    = parseInt(document.getElementById('modal-qty').value) || 1;
+  const price  = parseFloat(document.getElementById('modal-price').value) || 0;
+  const netQty = qty * lot;
+  const total  = price * netQty;
+
+  document.getElementById('est-netqty').textContent = netQty;
+  document.getElementById('est-value').textContent  = `₹${total.toLocaleString('en-IN', {minimumFractionDigits:2})}`;
+}
+
+async function confirmOrder() {
+  if (!currentModal) return;
+  const lot   = LOT_SIZES[currentModal.underlying] || 15;
+  const qty   = (parseInt(document.getElementById('modal-qty').value) || 1) * lot;
+  const price = parseFloat(document.getElementById('modal-price').value) || currentModal.ltp;
+
+  if (currentModal.side === 'SELL') {
+    // Check if we have an open position to close
+    const matching = Object.values(positions).find(p =>
+      p.status === 'OPEN' && p.token === currentModal.token);
+    if (matching) {
+      await closePosition(matching.id, price);
+      closeModal();
+      return;
+    }
+  }
+
+  try {
+    const r = await fetch('/api/order', {
+      method:  'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        symbol:      currentModal.symbol,
+        token:       currentModal.token,
+        strike:      currentModal.strike,
+        expiry:      currentModal.expiry,
+        underlying:  currentModal.underlying,
+        side:        currentModal.side,
+        option_type: currentModal.optType,
+        qty,
+        price,
+      }),
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.detail || 'Order failed');
+    toast(`${currentModal.side} ${currentModal.symbol} @ ₹${price.toFixed(2)}`, 'success');
+    closeModal();
+    await refreshPositions();
+    switchTab('positions', document.querySelector('.tab-btn'));
+  } catch(e) {
+    toast(e.message, 'error');
+  }
+}
+
+async function closePosition(posId, price) {
+  try {
+    const r = await fetch('/api/close', {
+      method:  'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ position_id: posId, price }),
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.detail || 'Close failed');
+    const pnl = d.pnl;
+    toast(`Closed — P&L: ${pnl >= 0 ? '+' : ''}₹${pnl.toFixed(2)}`,
+          pnl >= 0 ? 'success' : 'warn');
+    await refreshPositions();
+  } catch(e) {
+    toast(e.message, 'error');
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   TABS
+═══════════════════════════════════════════════════ */
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => {
+    if (b.textContent.toLowerCase().includes(name.substring(0,3))) b.classList.add('active');
+  });
+  document.getElementById(`tab-${name}`).classList.add('active');
+}
+
+/* ═══════════════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════════════ */
+function toast(msg, type = 'info') {
+  const container = document.getElementById('toast-container');
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.textContent = msg;
+  container.appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+/* ═══════════════════════════════════════════════════
+   KEYBOARD SHORTCUTS
+═══════════════════════════════════════════════════ */
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModal();
+  if (e.key === 'Enter' && currentModal &&
+      document.getElementById('modal-overlay').classList.contains('open')) {
+    confirmOrder();
+  }
+});
+
+/* ═══════════════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════════════ */
+(async () => {
+  try {
+    const r = await fetch('/api/status');
+    const d = await r.json();
+    if (d.logged_in) {
+      setStatus('live', 'Connected');
+      document.getElementById('login-btn').textContent = '✓ LOGGED IN';
+      document.getElementById('load-btn').style.display = '';
+      connectWS();
+      await loadExpiries();
+      await refreshPositions();
+    }
+  } catch(e) {}
+})();
+</script>
+</body>
+</html>
